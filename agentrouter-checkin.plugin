@@ -1,7 +1,7 @@
 #!name = AgentRouter 登录签到
 #!desc = 邮箱或用户名后台尝试登录签到；GitHub / Linux DO 官网授权提醒。只需导入本插件，配套 JS 自动加载。默认关闭定时，不抓 Cookie。
 #!author = Minis
-#!homepage = https://github.com/dlclover911/loon-plugins
+#!homepage = https://github.com/dlclover911/plugins
 #!icon = calendar.badge.checkmark
 #!system = iOS
 #!loon_version = 3.5.1(983)
@@ -23,5 +23,5 @@ cronExpr = input,"0 8 * * *",tag=签到时间,desc=5 段 cron；默认每天 08:
 enabled = switch,false,tag=定时签到,desc=先手动测试，确认签到成功后再开启。
 
 [Script]
-generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=30
-cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=30
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=30
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=30
