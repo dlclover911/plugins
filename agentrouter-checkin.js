@@ -1,5 +1,5 @@
 /* QX/Loon/Egern 三平台兼容版，基于原脚本 + 兼容垫片，参数默认值在下一行改。 */
-var __QX_ARGS__ = { usePassword: true, useGithub: false, useLinuxdo: false, enabled: true, account: 'dlclover911@gmail.com', sitePassword: '[待填] 在这里填 AgentRouter 密码' };
+var __QX_ARGS__ = { usePassword: true, useGithub: false, useLinuxdo: false, enabled: true, account: '', sitePassword: '[待填] 在这里填 AgentRouter 密码' };
 /* ============================================================
  * 三平台兼容垫片（2026-11-30 为 QX 迁移添加）
  * - Loon / Egern(兼容模式): 本身就有 $httpClient / $persistentStore /
