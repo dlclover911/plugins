@@ -5,7 +5,7 @@
 #!icon = calendar.badge.checkmark
 #!system = iOS
 #!loon_version = 3.5.1(983)
-#!date = 2026-11-21
+#!date = 2026-11-30
 #!tag = 签到
 
 # 原模式只保存访问令牌。自动续期须单独绑定一次，仅在本机保存独立会话的访问和刷新令牌。
@@ -22,13 +22,13 @@ enabled = switch,false,tag=定时签到,desc=默认关闭。先手动签到测�
 notify = switch,true,tag=签到通知,desc=通知绑定、抓取、签到或失败结果；关闭后仅记录不含凭据的简短日志。
 
 [Script]
-response if ${url} ~= /^https:\/\/xingchiapi\.com\/api\/v1\/(?:auth\/me|user\/(?:profile|checkin))(?:[?#]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261121-renew", {${capture}, ${notify}, ${autoRenew}}) with enable=${capture}, tag="星驰 API 获取登录凭据", requires_body=true, timeout=10
-response if ${url} ~= /^https:\/\/xingchiapi\.com\/api\/v1\/auth\/login(?:\/2fa)?(?:\?[^#]*)?$/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261121-renew", {${autoRenew}, ${notify}}) with enable=${autoRenew}, tag="星驰 API 登录响应绑定", requires_body=true, timeout=10
-generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261121-renew", {${autoRenew}, ${notify}}) with enable=${autoRenew}, tag="星驰 API 绑定独立续期会话", timeout=10
-generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261121-renew", {${notify}}) with tag="星驰 API 清除续期会话", timeout=10
-generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261121-renew", {${autoRenew}, ${notify}}) with enable=${autoRenew}, tag="星驰 API 验证续期（不签到）", timeout=40
-generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261121-renew", {${autoRenew}, ${notify}}) with tag="星驰 API 手动签到", timeout=80
-cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261121-renew", {${autoRenew}, ${notify}}) with enable=${enabled}, tag="星驰 API 定时签到", timeout=80
+response if ${url} ~= /^https:\/\/xingchiapi\.com\/api\/v1\/(?:auth\/me|user\/(?:profile|checkin))(?:[?#]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261130-qx", {${capture}, ${notify}, ${autoRenew}}) with enable=${capture}, tag="星驰 API 获取登录凭据", requires_body=true, timeout=10
+response if ${url} ~= /^https:\/\/xingchiapi\.com\/api\/v1\/auth\/login(?:\/2fa)?(?:\?[^#]*)?$/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261130-qx", {${autoRenew}, ${notify}}) with enable=${autoRenew}, tag="星驰 API 登录响应绑定", requires_body=true, timeout=10
+generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261130-qx", {${autoRenew}, ${notify}}) with enable=${autoRenew}, tag="星驰 API 绑定独立续期会话", timeout=10
+generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261130-qx", {${notify}}) with tag="星驰 API 清除续期会话", timeout=10
+generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261130-qx", {${autoRenew}, ${notify}}) with enable=${autoRenew}, tag="星驰 API 验证续期（不签到）", timeout=40
+generic then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261130-qx", {${autoRenew}, ${notify}}) with tag="星驰 API 手动签到", timeout=80
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/loon-plugins/main/xingchi-checkin.js?v=20261130-qx", {${autoRenew}, ${notify}}) with enable=${enabled}, tag="星驰 API 定时签到", timeout=80
 
 [Mitm]
 hostname = xingchiapi.com

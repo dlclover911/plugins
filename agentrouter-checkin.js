@@ -1,3 +1,48 @@
+/* QX/Loon/Egern 三平台兼容版，基于原脚本 + 兼容垫片，参数默认值在下一行改。 */
+var __QX_ARGS__ = { usePassword: true, useGithub: false, useLinuxdo: false, enabled: true, account: 'dlclover911@gmail.com', sitePassword: '[待填] 在这里填 AgentRouter 密码' };
+/* ============================================================
+ * 三平台兼容垫片（2026-11-30 为 QX 迁移添加）
+ * - Loon / Egern(兼容模式): 本身就有 $httpClient / $persistentStore /
+ *   $notification，本垫片直接跳过，原逻辑不变。
+ * - Quantumult X: 没有上面三件套，本垫片用 $task.fetch / $prefs /
+ *   $notify 把它们补出来；$argument 在 QX 没有参数注入，改用脚本
+ *   顶部 __QX_ARGS__ 里写死的默认值（要改参数就改那一行）。
+ * 注意: QX 的 $prefs 与 Loon/Egern 的 $persistentStore 不互通，
+ * 迁移后需要抓包的脚本要在 QX 里重新抓一次。
+ * ============================================================ */
+var __QX_ENV__ = (typeof $httpClient === 'undefined' && typeof $task !== 'undefined');
+if (__QX_ENV__) {
+  var $argument = (typeof __QX_ARGS__ !== 'undefined' && __QX_ARGS__) ? __QX_ARGS__ : {};
+  var $persistentStore = {
+    read: function (k) { var v = $prefs.valueForKey(k); return v == null ? null : v; },
+    write: function (v, k) { return $prefs.setValueForKey(String(v), k); }
+  };
+  var $notification = {
+    post: function (t, s, b, u) {
+      var opt = {};
+      if (typeof u === 'string' && u) opt['open-url'] = u;
+      else if (u && typeof u === 'object') opt = u;
+      $notify(t, s || '', b || '', opt);
+    }
+  };
+  var __mkFetch = function (method) {
+    return function (opts, cb) {
+      if (typeof opts === 'string') opts = { url: opts };
+      var o = { url: opts.url, method: method, headers: opts.headers || {} };
+      if (opts.body != null) o.body = opts.body;
+      if (opts.node) o.policy = String(opts.node);
+      if (opts['auto-redirect'] === false) o.redirection = false;
+      $task.fetch(o).then(function (r) {
+        cb(null, { status: r.statusCode, headers: r.headers || {} }, r.body == null ? '' : r.body);
+      }, function (e) {
+        cb((e && e.error) ? e.error : String(e), null, '');
+      });
+    };
+  };
+  var $httpClient = { get: __mkFetch('GET'), post: __mkFetch('POST') };
+}
+/* ==================== 垫片结束，以下是原脚本 ==================== */
+
 (function () {
   'use strict';
   var origin = 'https://agentrouter.org';

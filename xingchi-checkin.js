@@ -1,3 +1,48 @@
+/* QX/Loon/Egern 三平台兼容版，基于原脚本 + 兼容垫片，参数默认值在下一行改。 */
+var __QX_ARGS__ = { capture: true, enabled: true, notify: true, autoRenew: true };
+/* ============================================================
+ * 三平台兼容垫片（2026-11-30 为 QX 迁移添加）
+ * - Loon / Egern(兼容模式): 本身就有 $httpClient / $persistentStore /
+ *   $notification，本垫片直接跳过，原逻辑不变。
+ * - Quantumult X: 没有上面三件套，本垫片用 $task.fetch / $prefs /
+ *   $notify 把它们补出来；$argument 在 QX 没有参数注入，改用脚本
+ *   顶部 __QX_ARGS__ 里写死的默认值（要改参数就改那一行）。
+ * 注意: QX 的 $prefs 与 Loon/Egern 的 $persistentStore 不互通，
+ * 迁移后需要抓包的脚本要在 QX 里重新抓一次。
+ * ============================================================ */
+var __QX_ENV__ = (typeof $httpClient === 'undefined' && typeof $task !== 'undefined');
+if (__QX_ENV__) {
+  var $argument = (typeof __QX_ARGS__ !== 'undefined' && __QX_ARGS__) ? __QX_ARGS__ : {};
+  var $persistentStore = {
+    read: function (k) { var v = $prefs.valueForKey(k); return v == null ? null : v; },
+    write: function (v, k) { return $prefs.setValueForKey(String(v), k); }
+  };
+  var $notification = {
+    post: function (t, s, b, u) {
+      var opt = {};
+      if (typeof u === 'string' && u) opt['open-url'] = u;
+      else if (u && typeof u === 'object') opt = u;
+      $notify(t, s || '', b || '', opt);
+    }
+  };
+  var __mkFetch = function (method) {
+    return function (opts, cb) {
+      if (typeof opts === 'string') opts = { url: opts };
+      var o = { url: opts.url, method: method, headers: opts.headers || {} };
+      if (opts.body != null) o.body = opts.body;
+      if (opts.node) o.policy = String(opts.node);
+      if (opts['auto-redirect'] === false) o.redirection = false;
+      $task.fetch(o).then(function (r) {
+        cb(null, { status: r.statusCode, headers: r.headers || {} }, r.body == null ? '' : r.body);
+      }, function (e) {
+        cb((e && e.error) ? e.error : String(e), null, '');
+      });
+    };
+  };
+  var $httpClient = { get: __mkFetch('GET'), post: __mkFetch('POST') };
+}
+/* ==================== 垫片结束，以下是原脚本 ==================== */
+
 /* Xingchi API check-in for Loon. Credentials stay in app-local storage.
  * Optional renewal requires explicit, time-limited enrollment of a separate session.
  * Never reads passwords, request bodies, or cookies. No TLS bypass.
@@ -64,7 +109,7 @@
   function enrollment() {
     var s = loadRenew();
     if (!s.arm || Number(s.armUntil) <= Date.now() || activeLock(s)) return finish('', '', true);
-    if (String($request.method || '').toUpperCase() !== 'POST' || typeof $response === 'undefined' || Number($response.status) !== 200) return finish('', '', true);
+    if (String($request.method || '').toUpperCase() !== 'POST' || typeof $response === 'undefined' || (typeof $response.statusCode !== 'undefined' ? Number($response.statusCode) : Number($response.status)) !== 200) return finish('', '', true);
     var body = parse($response.body);
     var pair = body && body.code === 0 ? pairFrom(body.data) : null;
     if (!pair) return finish('', '', true);
@@ -80,7 +125,7 @@
       if (renewOn && /^https:\/\/xingchiapi\.com\/api\/v1\/auth\/login(?:\/2fa)?(?:\?[^#]*)?$/.test(url)) return enrollment();
       if (!flag(args.capture, true)) return finish('', '', true);
       if (!/^https:\/\/xingchiapi\.com\/api\/v1\/(?:auth\/me|user\/(?:profile|checkin))(?:[?#]|$)/i.test(url)) return finish('', '', true);
-      if (typeof $response === 'undefined' || Number($response.status) !== 200) return finish('', '', true);
+      if (typeof $response === 'undefined' || (typeof $response.statusCode !== 'undefined' ? Number($response.statusCode) : Number($response.status)) !== 200) return finish('', '', true);
       var body = parse($response.body);
       // Save only tokens seen on a successful authenticated response.
       if (!body || body.code !== 0 || !body.data || typeof body.data !== 'object') return finish('', '', true);
