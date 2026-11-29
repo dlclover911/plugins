@@ -27,6 +27,16 @@ if (__QX_ENV__) {
       });
     }
   } catch (_) {}
+  try {
+    if (!$argument.account) {
+      var __pa = $prefs.valueForKey('agentrouter_account');
+      if (__pa) $argument.account = __pa;
+    }
+    if (!$argument.sitePassword || String($argument.sitePassword).indexOf('[待填]') === 0) {
+      var __pp = $prefs.valueForKey('agentrouter_sitePassword');
+      if (__pp) $argument.sitePassword = __pp;
+    }
+  } catch (_) {}
   var $persistentStore = {
     read: function (k) { var v = $prefs.valueForKey(k); return v == null ? null : v; },
     write: function (v, k) { return $prefs.setValueForKey(String(v), k); }
