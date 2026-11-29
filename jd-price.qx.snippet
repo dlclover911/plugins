@@ -1,0 +1,10 @@
+# 京东历史比价 —— Quantumult X 版
+# Egern 里用的 kelee.one JD_Price.lpx 是 Loon 插件格式, QX 导不进来;
+# 其内核就是 yichahucha 的 jd_price.js, 该脚本本身多平台通用,
+# QX 用一行 script-response-body 即可, 效果一致。
+# 导入: QX [rewrite_remote] 订阅本文件 (opt-parser=false)。
+# 需要 MITM api.m.jd.com (QX 配置里已有)。
+
+hostname = api.m.jd.com
+
+^https?://api\.m\.jd\.com/client\.action\?functionId=(wareBusiness|serverConfig|basicConfig) url script-response-body https://raw.githubusercontent.com/yichahucha/surge/master/jd_price.js
