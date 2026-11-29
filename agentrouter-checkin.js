@@ -13,6 +13,20 @@ var __QX_ARGS__ = { usePassword: true, useGithub: false, useLinuxdo: false, enab
 var __QX_ENV__ = (typeof $httpClient === 'undefined' && typeof $task !== 'undefined');
 if (__QX_ENV__) {
   var $argument = (typeof __QX_ARGS__ !== 'undefined' && __QX_ARGS__) ? __QX_ARGS__ : {};
+  try {
+    var __sp = (typeof $environment !== 'undefined' && $environment && $environment.sourcePath) || '';
+    var __hi = __sp.indexOf('#');
+    if (__hi >= 0) {
+      __sp.substring(__hi + 1).split('&').forEach(function (kv) {
+        var __i = kv.indexOf('=');
+        if (__i > 0) {
+          var __k = decodeURIComponent(kv.substring(0, __i));
+          var __v = decodeURIComponent(kv.substring(__i + 1));
+          if (__v) $argument[__k] = __v;
+        }
+      });
+    }
+  } catch (_) {}
   var $persistentStore = {
     read: function (k) { var v = $prefs.valueForKey(k); return v == null ? null : v; },
     write: function (v, k) { return $prefs.setValueForKey(String(v), k); }
