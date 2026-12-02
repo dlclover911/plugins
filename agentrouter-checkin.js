@@ -89,7 +89,12 @@ if (__QX_ENV__) {
     $done();
   }
   function decode(body) {
+    if (body && typeof body === 'object') return body;
     try { return JSON.parse(body); } catch (_) { return null; }
+  }
+  function httpCode(response) {
+    if (!response) return 0;
+    return Number(response.status || response.statusCode || 0) || 0;
   }
   function headers(json) {
     var h = { Accept: 'application/json' };
@@ -113,17 +118,20 @@ if (__QX_ENV__) {
   var password = typeof args.sitePassword === 'string' ? args.sitePassword : '';
   if (!account || !password) return finish('尚未填写站内账号或密码', '仅在 Loon 本机设置填写。请勿填写 Google 邮箱的密码。');
   $httpClient.get(options('/api/status', false), function (error, response, body) {
-    var status = !error && response && response.status === 200 ? decode(body) : null;
+    var code = httpCode(response);
+    var status = !error && code === 200 ? decode(body) : null;
     if (!status || !status.data || typeof status.data.turnstile_check !== 'boolean') {
-      return finish('无法确认站点登录状态', '未发送密码，请稍后在官网查看。');
+      var why = error ? ('请求出错: ' + String(error).slice(0, 120)) : ('HTTP ' + code + ', 响应: ' + String(body || '').slice(0, 120));
+      console.log('[AgentRouter] /api/status failed: ' + why);
+      return finish('无法确认站点登录状态', '未发送密码。诊断: ' + why);
     }
     if (status.data.turnstile_check) return finish('官网要求人机验证', '未发送密码。请点通知，在浏览器完成验证和登录。');
     var request = options('/api/user/login?turnstile=', true);
     request.body = JSON.stringify({ username: account, password: password });
     $httpClient.post(request, function (error, response, body) {
       if (error || !response) return finish('未确认签到结果', '连接失败，未自动重试。请先检查官网额度。');
-      if (response.status === 429) return finish('触发站点限流', '未自动重试，请稍后在官网检查。');
-      if (response.status !== 200) return finish('站点未受理登录', 'HTTP ' + Number(response.status) + '，请在官网检查。');
+      if (httpCode(response) === 429) return finish('触发站点限流', '未自动重试，请稍后在官网检查。');
+      if (httpCode(response) !== 200) return finish('站点未受理登录', 'HTTP ' + httpCode(response) + '，请在官网检查。');
       var result = decode(body);
       if (!result || typeof result.success !== 'boolean') return finish('未确认签到结果', '响应不是预期格式，请在官网检查。');
       if (!result.success) return finish('登录未成功', '请在官网确认账号、密码或是否需要验证。');

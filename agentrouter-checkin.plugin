@@ -23,5 +23,5 @@ cronExpr = input,"0 8 * * *",tag=签到时间,desc=5 段 cron；默认每天 08:
 enabled = switch,false,tag=定时签到,desc=先手动测试，确认签到成功后再开启。
 
 [Script]
-generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=30
-cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=30
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin.js?v=20261202-egern1", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=30
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin.js?v=20261202-egern1", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=30
