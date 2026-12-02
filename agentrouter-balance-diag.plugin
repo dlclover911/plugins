@@ -1,0 +1,19 @@
+#!name = AgentRouter 余额诊断
+#!desc = 一次性诊断：登录后dump登录响应与self接口的数值字段，用于给签到通知加余额显示。用完可删。
+#!author = Minis
+#!homepage = https://github.com/dlclover911/plugins
+#!icon = calendar.badge.checkmark
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-02
+#!tag = 签到
+
+[Argument]
+usePassword = switch,true,tag=邮箱或用户名登录,desc=只开启这一项。
+useGithub = switch,false,tag=GitHub 登录,desc=保持关闭。
+useLinuxdo = switch,false,tag=Linux DO 登录,desc=保持关闭。
+account = input,"",tag=本站邮箱或用户名,desc=与签到插件填一样的。
+sitePassword = input,"",tag=本站密码,desc=与签到插件填一样的。仅在本机填写。
+
+[Script]
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-balance-diag.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 余额诊断", timeout=30
