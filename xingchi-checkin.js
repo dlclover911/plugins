@@ -265,6 +265,58 @@ if (__QX_ENV__) {
     var n = Number(v);
     return isFinite(n) && n >= 0 ? String(n) : null;
   }
+  function dumpNums(obj) {
+    var out = [];
+    if (!obj || typeof obj !== 'object') return out;
+    for (var k in obj) { var v = obj[k]; if (typeof v === 'number' || typeof v === 'boolean') out.push(k + '=' + v); }
+    return out;
+  }
+  function fetchProfile(cb) {
+    send('get', {
+      url: HOST + '/api/v1/user/profile',
+      timeout: 12000,
+      insecure: false,
+      'auto-redirect': false,
+      'auto-cookie': false,
+      headers: {
+        'Authorization': 'Bearer ' + session.token,
+        'Accept': 'application/json',
+        'Accept-Language': 'zh-CN',
+        'X-User-UI-Request': '1',
+        'Referer': HOST + '/dashboard'
+      }
+    }, function (error, response, raw) {
+      if (error || !response || Number(response.status) !== 200) return cb(null);
+      var json = parse(raw);
+      var data = json && json.code === 0 && json.data && typeof json.data === 'object' ? json.data : null;
+      if (data) console.log('[Xingchi] profile numeric: ' + (dumpNums(data).join(', ') || 'none'));
+      cb(data);
+    });
+  }
+  function pickBalance(pre, post, amount) {
+    if (!pre || !post) return null;
+    var amt = amount != null ? Number(amount) : NaN;
+    var k;
+    if (isFinite(amt)) {
+      for (k in post) {
+        if (typeof post[k] === 'number' && typeof pre[k] === 'number' && Math.abs((post[k] - pre[k]) - amt) < 1e-6) return { key: k, pre: pre[k], post: post[k] };
+      }
+    }
+    var keys = ['balance', 'quota', 'credit', 'amount', 'money', 'points'];
+    for (var i = 0; i < keys.length; i++) {
+      k = keys[i];
+      if (typeof post[k] === 'number' && typeof pre[k] === 'number') return { key: k, pre: pre[k], post: post[k] };
+    }
+    return null;
+  }
+  function currentBalanceText(data) {
+    if (!data) return '';
+    var keys = ['balance', 'quota', 'credit', 'amount', 'money', 'points'];
+    for (var i = 0; i < keys.length; i++) {
+      if (typeof data[keys[i]] === 'number') return '\n当前余额（' + keys[i] + '）：' + data[keys[i]] + '（按站点额度单位）。';
+    }
+    return '';
+  }
   function query() {
     if (!requireSession()) return;
     request('get', function (error, response, raw) {
@@ -274,9 +326,14 @@ if (__QX_ENV__) {
     if (useRenew && result.kind === 'auth') return finish('续期会话无法用于签到', 'HTTP ' + result.status + '。本次未发送领取请求；请检查官网能否签到，必要时重新绑定。');
     if (result.kind !== 'ok') return failure(result, false);
     var status = result.data;
-    if (status.claimed_today === true) return finish('今日已签到', '查询确认今天已领取，未重复发送签到请求。');
+    if (status.claimed_today === true) {
+      return fetchProfile(function (prof) {
+        finish('今日已签到', '查询确认今天已领取，未重复发送签到请求。' + currentBalanceText(prof));
+      });
+    }
     if (status.enabled === false) return finish('站点未开启签到', '官网当前关闭了签到功能，未发送领取请求。');
     if (status.enabled !== true || status.claimed_today !== false) return finish('签到状态格式变化', '未发送领取请求，请在官网查看。');
+    fetchProfile(function (pre) {
     request('post', function (error, response, raw) {
       if (ended || !requireSession()) return;
       var claimed = decode(error, response, raw);
@@ -287,7 +344,12 @@ if (__QX_ENV__) {
       if (!data.status || data.status.claimed_today !== true || amount === null) {
         return finish('未确认本次签到结果', '站点返回字段不足以确认奖励，请在官网查看额度。不自动重复领取。');
       }
-      finish('签到成功', '本次奖励：' + amount + '（按站点额度单位）。\n服务器已确认今日领取状态，请以官网余额或记录核对实际到账。');
+      fetchProfile(function (post) {
+        var bal = pickBalance(pre, post, amount);
+        var extra = bal ? '\n余额（' + bal.key + '）：' + bal.pre + ' → ' + bal.post + '。' : '';
+        finish('签到成功', '本次奖励：' + amount + '（按站点额度单位）。' + extra + '\n服务器已确认今日领取状态，请以官网余额或记录核对实际到账。');
+      });
+    });
     });
     });
   }
