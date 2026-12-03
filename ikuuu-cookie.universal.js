@@ -53,8 +53,15 @@ if (__QX_ENV__) {
  * 作用：已登录状态下打开 ikuuu.org 时，把请求头里的 Cookie 存进 Loon 本地存储，
  *      供 ikuuu-checkin.js 定时签到使用。
  *
+ * 2026-12-03 改版（智能续期）：抓取开关可常开，不再每次打开/刷新页面都弹通知。
+ *   - 比对只认登录核心字段（auth / uid / key / session / remember_* / expire_in），
+ *     __cf_bm 等每次都在轮换的字段不参与比对，核心没变就静默跳过；
+ *   - 核心变了才保存（存的仍是整串 Cookie，签到脚本行为不变）；
+ *   - 只有「之前没存过，或旧 Cookie 已过期 / 24 小时内到期」这次保存才发通知，
+ *     旧 Cookie 还有效时的例行轮换静默保存，不打扰。
+ *
  * 参数（插件 [Argument] 传入）：
- *   notify  抓取成功后是否发通知，默认 true
+ *   notify  救命更新或保存失败时是否发通知，默认 true
  *
  * 注意：
  *   - 插件里的「抓取 Cookie」开关关闭后本脚本不再执行，已保存的 Cookie 仍然可用；
@@ -94,6 +101,29 @@ if (__QX_ENV__) {
     return Math.max(1, Math.round(left / 60000)) + " 分钟";
   }
 
+  // 登录核心字段名：比对时只认这些，其余（__cf_bm 等）每次都在变，不算「变化」
+  var CORE_NAME = /^(?:auth|uid|key|session|remember_[^=]*|expire_in)$/i;
+
+  /** 从整串 Cookie 里抽出登录核心字段，排序后拼成比对键 */
+  function coreOf(cookie) {
+    var pairs = String(cookie || "").split(/;\s*/);
+    var core = [];
+    for (var i = 0; i < pairs.length; i++) {
+      var eq = pairs[i].indexOf("=");
+      if (eq <= 0) continue;
+      var name = pairs[i].slice(0, eq).trim();
+      if (CORE_NAME.test(name)) core.push(name + "=" + pairs[i].slice(eq + 1).trim());
+    }
+    core.sort();
+    return core.join("; ");
+  }
+
+  /** Cookie 里 expire_in 的绝对到期时间（毫秒），没有返回 0 */
+  function expireTs(cookie) {
+    var m = String(cookie || "").match(/expire_in=(\d{9,})/);
+    return m ? Number(m[1]) * 1000 : 0;
+  }
+
   function findCookie(headers) {
     if (!headers) return "";
     for (var key in headers) {
@@ -126,10 +156,19 @@ if (__QX_ENV__) {
     existing = String($persistentStore.read(COOKIE_KEY) || "");
   } catch (e) {}
 
-  if (existing === cookie) {
-    console.log("[iKuuu] Cookie 没有变化，跳过写入");
+  // 只比对登录核心字段：__cf_bm 等轮换字段不参与，避免每次打开页面都误判「有变化」
+  var newCore = coreOf(cookie);
+  var oldCore = coreOf(existing);
+
+  if (oldCore && newCore === oldCore) {
+    console.log("[iKuuu] 登录 Cookie 核心没有变化，静默跳过");
     return $done({});
   }
+
+  // 是否属于「救命更新」：之前没存过，或旧 Cookie 已过期 / 24 小时内到期
+  var NEAR_MS = 24 * 3600 * 1000;
+  var oldTs = expireTs(existing);
+  var rescue = !oldCore || (oldTs > 0 && oldTs - Date.now() <= NEAR_MS);
 
   var saved = false;
   try {
@@ -141,13 +180,16 @@ if (__QX_ENV__) {
   if (saved) {
     var left = expireLeft(cookie);
     console.log("[iKuuu] 已保存登录 Cookie（" + cookie.length + " 字节）" +
-      (left ? "，剩余有效 " + left : ""));
-    notify("已获取登录 Cookie",
-      (left ? "剩余有效：" + left + "\n" : "") +
-      "可以在插件里把「抓取 Cookie」开关关掉了，签到会继续使用这份 Cookie。");
+      (left ? "，剩余有效 " + left : "") +
+      (rescue ? "（救命更新）" : "（例行轮换，静默保存）"));
+    if (rescue) {
+      notify("Cookie 已自动更新",
+        (left ? "剩余有效：" + left + "\n" : "") +
+        "旧 Cookie 已过期或即将到期，已自动续上，「抓取 Cookie」开关保持开着即可。");
+    }
   } else {
     console.log("[iKuuu] 写入本地存储失败");
-    notify("Cookie 保存失败", "写入 Loon 本地存储失败，请检查 Loon 的存储权限后重试。");
+    notify("Cookie 保存失败", "写入本地存储失败，请检查存储权限后重试。");
   }
 
   $done({});
