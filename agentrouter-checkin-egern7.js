@@ -65,7 +65,10 @@ if (__QX_ENV__) {
   };
   var $httpClient = { get: __mkFetch('GET'), post: __mkFetch('POST') };
 }
-/* ==================== 垫片结束，以下是原脚本 ==================== */
+/* ==================== 垫片结束，以下为 2026-12-04 修复逻辑 ==================== */
+/* 原作 Minis。修复：注销后空会话重登、新 Cookie 核验、零增长不报签到成功。
+ * 保留原 .plugin 的 Loon/QX/Egern 兼容格式；未做客户端真机运行验证。
+ * 不操作 Safari 页面；不要把含本机密码的脚本或配置上传到公开仓库。 */
 
 (function () {
   'use strict';
@@ -83,10 +86,36 @@ if (__QX_ENV__) {
   var choices = [enabled(args.usePassword, true), enabled(args.useGithub, false), enabled(args.useLinuxdo, false)];
   var selectedCount = choices.filter(function (value) { return value; }).length;
   var mode = choices[0] ? 'password' : choices[1] ? 'github' : 'linuxdo';
+  var finished = false;
+  var flowTimer = null;
+  var retryTimer = null;
   function finish(title, detail) {
+    if (finished) return;
+    finished = true;
+    if (typeof clearTimeout === 'function') {
+      if (flowTimer !== null) clearTimeout(flowTimer);
+      if (retryTimer !== null) clearTimeout(retryTimer);
+    }
     console.log('[AgentRouter] ' + title);
     try { $notification.post('AgentRouter 签到', title, detail, consoleURL); } catch (_) {}
     $done();
+  }
+  // 单次请求有界；注销/登录结果不明确时停止，不自动重复发送密码。
+  function send(method, request, callback) {
+    if (finished) return;
+    var called = false;
+    var timer = null;
+    function done(error, response, body) {
+      if (called) return;
+      called = true;
+      if (timer !== null && typeof clearTimeout === 'function') clearTimeout(timer);
+      if (!finished) callback(error, response, body);
+    }
+    if (typeof setTimeout === 'function') {
+      timer = setTimeout(function () { done('request timeout', null, ''); }, 10000);
+    }
+    try { $httpClient[method](request, done); }
+    catch (_) { done('request failed', null, ''); }
   }
   function decode(body) {
     if (body && typeof body === 'object') return body;
@@ -116,7 +145,7 @@ if (__QX_ENV__) {
   }
   var account = typeof args.account === 'string' ? args.account.trim() : '';
   var password = typeof args.sitePassword === 'string' ? args.sitePassword : '';
-  if (!account || !password) return finish('尚未填写站内账号或密码', '仅在 Loon 本机设置填写。请勿填写 Google 邮箱的密码。');
+  if (!account || !password || password.indexOf('[待填]') === 0) return finish('尚未填写站内账号或密码', '仅在本机插件设置填写 AgentRouter 站内账号和密码，请勿填写 Google 邮箱的密码。');
   var UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
   var BACKUP = 'https://ps.air-outer.com';
   function mkOpts(base, path, json, style) {
@@ -140,37 +169,124 @@ if (__QX_ENV__) {
   var round = 0;
   var fails = [];
   function money(q) { return '$' + (Number(q) / 500000).toFixed(2); }
-  function deltaMoney(d) { return (d >= 0 ? '+$' : '-$') + (Math.abs(Number(d)) / 500000).toFixed(2); }
+  function deltaMoney(d) {
+    var amount = Math.abs(Number(d)) / 500000;
+    return (d >= 0 ? '+$' : '-$') + amount.toFixed(amount > 0 && amount < 0.005 ? 6 : 2);
+  }
   function dumpNums(obj) {
     var out = [];
     if (!obj || typeof obj !== 'object') return out;
     for (var k in obj) { var v = obj[k]; if (typeof v === 'number' || typeof v === 'boolean') out.push(k + '=' + v); }
     return out;
   }
-  function cookieFrom(headers) {
-    if (!headers) return '';
+  function cookieFrom(responseHeaders) {
+    if (!responseHeaders) return '';
     var raw = null;
-    for (var k in headers) { if (String(k).toLowerCase() === 'set-cookie') { raw = headers[k]; break; } }
+    if (typeof responseHeaders.getAll === 'function') raw = responseHeaders.getAll('set-cookie');
+    else {
+      for (var k in responseHeaders) {
+        if (String(k).toLowerCase() === 'set-cookie') { raw = responseHeaders[k]; break; }
+      }
+    }
     if (!raw) return '';
     var arr = Array.isArray(raw) ? raw : [raw];
-    var parts = [];
-    arr.forEach(function (c) { var seg = String(c).split(';')[0].trim(); if (seg) parts.push(seg); });
-    return parts.join('; ');
+    var jar = Object.create(null);
+    arr.forEach(function (line) {
+      // 兼容数组/合并字符串；Expires 日期中的逗号不能用作 Cookie 分隔符。
+      String(line).split(/,(?=\s*[^;,\s=]+\s*=)/).forEach(function (c) {
+        var seg = c.split(';')[0].trim();
+        var eq = seg.indexOf('=');
+        if (eq <= 0) return;
+        var name = seg.substring(0, eq).trim();
+        var expires = /;\s*expires\s*=\s*([^;]+)/i.exec(c);
+        var deleted = /;\s*max-age\s*=\s*0(?:\s*;|\s*$)/i.test(c) ||
+          (expires && !isNaN(Date.parse(expires[1])) && Date.parse(expires[1]) <= Date.now());
+        jar[name] = deleted ? '' : seg;
+      });
+    });
+    return Object.keys(jar).map(function (name) { return jar[name]; }).filter(Boolean).join('; ');
   }
-  function awardFrom(data) {
-    if (!data || typeof data !== 'object') return null;
-    for (var k in data) {
-      if (k === 'quota' || k === 'used_quota' || k === 'checked_in') continue;
-      if (/check_?in|award|reward|bonus|grant/i.test(k) && typeof data[k] === 'number' && data[k] > 0) return { key: k, value: data[k] };
+  function sessionOptions(at, path, json, cookie, uid) {
+    var request = mkOpts(at.base, path, json, at.style === 'string' ? 'minimal' : at.style);
+    request['auto-cookie'] = false;
+    request['auto-redirect'] = false;
+    // 显式设置空 Cookie，避免极简参数重新带上旧会话；登录后只用新返回的 Cookie。
+    request.headers.Cookie = cookie || '';
+    request.headers['Cache-Control'] = 'no-cache';
+    if (uid) request.headers['New-Api-User'] = uid;
+    return request;
+  }
+  function fetchSelf(at, cookie, uid, done) {
+    if (!cookie || !uid) return done(null);
+    function attempt(withUid) {
+      var request = sessionOptions(at, '/api/user/self', false, cookie, withUid ? uid : '');
+      send('get', request, function (error, response, body) {
+        var result = !error && httpCode(response) === 200 ? decode(body) : null;
+        var data = result && result.success === true && result.data;
+        if (data && String(data.id) === uid && typeof data.quota === 'number' && isFinite(data.quota)) {
+          return done(data);
+        }
+        if (httpCode(response) === 429 || !withUid) return done(null);
+        attempt(false);
+      });
     }
-    return null;
+    attempt(true);
+  }
+  var savedSession = { cookie: '', uid: '', base: '', account: '' };
+  function clearSavedSession() {
+    savedSession = { cookie: '', uid: '', base: '', account: '' };
+    try {
+      $persistentStore.write('', 'agentrouter_cookie');
+      $persistentStore.write('', 'agentrouter_uid');
+      $persistentStore.write('', 'agentrouter_base');
+      $persistentStore.write('', 'agentrouter_session_account');
+    } catch (_) {}
+  }
+  function sameAccount(data) {
+    var wanted = account.toLowerCase();
+    return (typeof data.username === 'string' && data.username.toLowerCase() === wanted) ||
+      (typeof data.email === 'string' && data.email.toLowerCase() === wanted);
+  }
+  function logoutThenLogin(at, cookie, uid) {
+    send('get', sessionOptions(at, '/api/user/logout', false, cookie, uid), function (error, response, body) {
+      var result = !error && httpCode(response) === 200 ? decode(body) : null;
+      if (!result || result.success !== true) {
+        return finish('未确认退出登录', '未继续发送登录请求，请稍后重试或在官网检查。通道: ' + at.label);
+      }
+      clearSavedSession();
+      console.log('[AgentRouter] logout confirmed; logging in with an empty session');
+      doLogin(at);
+    });
+  }
+  function refreshSession(at) {
+    consoleURL = at.base + '/console';
+    var s = savedSession;
+    if (!s.cookie || !s.uid || s.base !== at.base ||
+        (s.account && s.account.toLowerCase() !== account.toLowerCase())) {
+      return logoutThenLogin(at, '', '');
+    }
+    fetchSelf(at, s.cookie, s.uid, function (data) {
+      // 旧版本没有保存账号绑定，迁移时以 /self 的用户名或邮箱验证，避免串号。
+      var bound = s.account && s.account.toLowerCase() === account.toLowerCase();
+      var belongs = data && (bound || sameAccount(data));
+      if (belongs) {
+        preQ = data.quota;
+        preUid = s.uid;
+        console.log('[AgentRouter] pre-login balance verified');
+      }
+      if (!data && !bound) {
+        return finish('无法核验旧会话', '旧会话尚未绑定账号，且身份查询失败；未继续注销或登录，请稍后重试。通道: ' + at.label);
+      }
+      // /self 暂时失败时，仍须注销已绑定的真实旧 Cookie，不能用匿名注销冒充。
+      var logoutOld = bound || belongs;
+      logoutThenLogin(at, logoutOld ? s.cookie : '', logoutOld ? s.uid : '');
+    });
   }
   function doLogin(at) {
-    var style = at.style === 'string' ? 'minimal' : at.style;
-    var request = mkOpts(at.base, '/api/user/login?turnstile=', true, style);
+    var request = sessionOptions(at, '/api/user/login?turnstile=', true, '', '');
     request.body = JSON.stringify({ username: account, password: password });
-    $httpClient.post(request, function (error, response, body) {
-      if (error || !response) return finish('未确认签到结果', '连接失败，未自动重试。请先检查官网额度。通道: ' + at.label);
+    send('post', request, function (error, response, body) {
+      if (error || !response) return finish('未确认签到结果', '登录连接失败，未自动重试。请先检查官网额度。通道: ' + at.label);
       if (httpCode(response) === 429) return finish('触发站点限流', '未自动重试，请稍后在官网检查。');
       if (httpCode(response) !== 200) return finish('站点未受理登录', 'HTTP ' + httpCode(response) + '，请在官网检查。通道: ' + at.label);
       var result = decode(body);
@@ -180,37 +296,29 @@ if (__QX_ENV__) {
       var checkedIn = !!(result.data && result.data.checked_in === true);
       var ck = cookieFrom(response.headers);
       var uid = result.data && result.data.id ? String(result.data.id) : '';
-      if (ck && uid) { try { $persistentStore.write(ck, 'agentrouter_cookie'); $persistentStore.write(uid, 'agentrouter_uid'); $persistentStore.write(at.base, 'agentrouter_base'); } catch (_) {} }
-      var selfTries = [
-        { label: 'cookie+uid', headers: { Accept: 'application/json', 'User-Agent': UA, Cookie: ck, 'New-Api-User': uid } },
-        { label: 'cookie', headers: { Accept: 'application/json', 'User-Agent': UA, Cookie: ck } }
-      ];
-      function fetchSelf(i, done) {
-        if (i >= selfTries.length) return done(null);
-        var t = selfTries[i];
-        $httpClient.get({ url: at.base + '/api/user/self', headers: t.headers }, function (e2, r2, b2) {
-          var self = !e2 && httpCode(r2) === 200 ? decode(b2) : null;
-          console.log('[AgentRouter] self try ' + t.label + ': ' + (self && self.data ? 'ok' : ('fail ' + (e2 ? String(e2).slice(0, 60) : httpCode(r2)))));
-          if (self && self.data) return done(self);
-          fetchSelf(i + 1, done);
-        });
-      }
-      fetchSelf(0, function (self) {
-        var nowQ = self && typeof self.data.quota === 'number' ? self.data.quota : null;
-        console.log('[AgentRouter] self numeric: ' + (self ? (dumpNums(self.data).join(', ') || 'none') : 'all tries failed'));
-        var lastQ = null;
-        try { var lv = $persistentStore.read('agentrouter_last_quota'); if (lv != null && lv !== '') lastQ = Number(lv); } catch (_) {}
-        if (nowQ != null) { try { $persistentStore.write(String(nowQ), 'agentrouter_last_quota'); } catch (_) {} }
-        var award = awardFrom(result.data);
-        var bal = '';
-        if (nowQ != null) {
-          if (preQ != null) bal = '余额 ' + money(preQ) + ' → ' + money(nowQ) + '（本次 ' + deltaMoney(nowQ - preQ) + '）';
-          else if (award) bal = '签到 ' + deltaMoney(award.value) + '｜余额 ' + money(nowQ - award.value) + ' → ' + money(nowQ);
-          else if (lastQ != null && lastQ !== nowQ) bal = '余额 ' + money(lastQ) + ' → ' + money(nowQ) + '（较上次记录 ' + deltaMoney(nowQ - lastQ) + '，含期间消费）';
-          else bal = '当前余额 ' + money(nowQ);
+      if (!ck || !uid) return finish('登录响应缺少新会话', '没有取得新 Cookie 或用户 ID，未复用旧会话，也未确认奖励到账。通道: ' + at.label);
+      fetchSelf(at, ck, uid, function (data) {
+        if (!data) return finish('已重新登录，余额核验失败', '新会话未通过 /self 核验，未确认奖励到账。通道: ' + at.label);
+        try {
+          $persistentStore.write(ck, 'agentrouter_cookie');
+          $persistentStore.write(uid, 'agentrouter_uid');
+          $persistentStore.write(at.base, 'agentrouter_base');
+          $persistentStore.write(account, 'agentrouter_session_account');
+          $persistentStore.write(String(data.quota), 'agentrouter_last_quota');
+        } catch (_) {}
+        var nowQ = data.quota;
+        var comparable = preQ !== null && preUid === uid;
+        var increase = comparable ? nowQ - preQ : null;
+        var bal = comparable ? '余额 ' + money(preQ) + ' → ' + money(nowQ) +
+          '（本次净变化 ' + deltaMoney(increase) + '）' : '当前余额 ' + money(nowQ);
+        // checked_in 与同一账号的本次余额增加同时成立，才确认成功。
+        // 没有基线、余额不变、接口失败时，绝不反推或虚构奖励金额。
+        if (checkedIn && increase !== null && increase > 0) {
+          return finish('签到成功（余额已增加）', bal + '。已退出后重新登录。通道: ' + at.label);
         }
-        if (checkedIn) return finish('签到成功', (bal ? bal + '。' : 'AgentRouter 确认新增额度已到账。') + '通道: ' + at.label);
-        return finish('登录成功，未确认新增额度', '可能今天已领取。' + (bal ? bal + '。' : '请在官网看余额。') + '通道: ' + at.label);
+        var reason = comparable ? '可能今日已领取，或期间存在消费；请到官网核对。' :
+          '缺少同站同账号的登录前余额，无法确认本次奖励。';
+        return finish('已重新登录，未确认新增额度', bal + '。' + reason + '通道: ' + at.label);
       });
     });
   }
@@ -221,38 +329,44 @@ if (__QX_ENV__) {
         round++;
         fails = [];
         console.log('[AgentRouter] retry round ' + (round + 1) + ' in 20s');
-        return setTimeout(function () { tryStatus(0); }, 20000);
+        retryTimer = setTimeout(function () { if (!finished) tryStatus(0); }, 20000);
+        return;
       }
       return finish('无法确认站点登录状态', '未发送密码。三轮重试均失败: ' + fails.join(' | '));
     }
     var at = attempts[i];
     var called = false;
     try {
-      $httpClient.get(mkOpts(at.base, '/api/status', false, at.style), function (error, response, body) {
+      send('get', mkOpts(at.base, '/api/status', false, at.style), function (error, response, body) {
         if (called) return; called = true;
         var code = httpCode(response);
         var status = !error && code === 200 ? decode(body) : null;
-        if (!status || !status.data || typeof status.data.turnstile_check !== 'boolean') {
+        if (!status || status.success === false || !status.data || typeof status.data.turnstile_check !== 'boolean') {
           fails.push(at.label + ': ' + (error ? String(error).slice(0, 80) : ('HTTP ' + code + ' ' + String(body || '').slice(0, 60))));
           return tryStatus(i + 1);
         }
         if (status.data.turnstile_check) return finish('官网要求人机验证', '未发送密码。请点通知，在浏览器完成验证和登录。');
         console.log('[AgentRouter] /api/status ok via ' + at.label);
-        doLogin(at);
+        refreshSession(at);
       });
     } catch (e) {
       if (!called) { called = true; fails.push(at.label + ': throw ' + String(e).slice(0, 80)); tryStatus(i + 1); }
     }
   }
   var preQ = null;
+  var preUid = '';
   (function startFlow() {
-    var sc = '', su = '', sb = '';
-    try { sc = $persistentStore.read('agentrouter_cookie') || ''; su = $persistentStore.read('agentrouter_uid') || ''; sb = $persistentStore.read('agentrouter_base') || ''; } catch (_) {}
-    if (!sc || !su || !sb) return tryStatus(0);
-    $httpClient.get({ url: sb + '/api/user/self', headers: { Accept: 'application/json', 'User-Agent': UA, Cookie: sc, 'New-Api-User': su } }, function (e, r, b) {
-      var self = !e && httpCode(r) === 200 ? decode(b) : null;
-      if (self && self.data && typeof self.data.quota === 'number') { preQ = self.data.quota; console.log('[AgentRouter] pre-login balance ok: ' + preQ); }
-      tryStatus(0);
-    });
+    try {
+      savedSession.cookie = $persistentStore.read('agentrouter_cookie') || '';
+      savedSession.uid = $persistentStore.read('agentrouter_uid') || '';
+      savedSession.base = $persistentStore.read('agentrouter_base') || '';
+      savedSession.account = $persistentStore.read('agentrouter_session_account') || '';
+    } catch (_) {}
+    if (typeof setTimeout === 'function') {
+      flowTimer = setTimeout(function () {
+        finish('运行超时，未确认签到结果', '已停止后续请求。请先到官网检查余额，避免重复尝试。');
+      }, 110000);
+    }
+    tryStatus(0);
   })();
 })();

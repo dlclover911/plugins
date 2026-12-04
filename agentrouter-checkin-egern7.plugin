@@ -1,15 +1,17 @@
 #!name = AgentRouter 登录签到
-#!desc = 邮箱或用户名后台尝试登录签到；GitHub / Linux DO 官网授权提醒。只需导入本插件，配套 JS 自动加载。默认关闭定时，不抓 Cookie。
+#!desc = 邮箱或用户名先退出脚本会话再登录，以新会话核验余额；无新增额度不报成功。GitHub / Linux DO 官网授权提醒。默认关闭定时。需配套修复版同名 JS。
 #!author = Minis
 #!homepage = https://github.com/dlclover911/plugins
 #!icon = calendar.badge.checkmark
 #!system = iOS
 #!loon_version = 3.5.1(983)
-#!date = 2026-11-30
+#!date = 2026-12-04
 #!tag = 签到
 
 # Loon 插件。Egern 的参数 UI 和调度兼容性尚未真机验证。
-# 邮箱模式不主动注销 Safari；只有站点返回 checked_in=true 才确认奖励到账。
+# 邮箱模式先注销同站同账号的脚本会话，再以空 Cookie 登录；不操作 Safari 界面。
+# checked_in=true 且本次同账号余额确有增加才报成功；无基线/零增长均提示未确认。
+# 本插件的两处 JS 地址保持原仓库路径：请先上传配套修复版 JS，或把两处地址改成自己的新地址。
 # GitHub / Linux DO 仅提供官网授权提醒，不是后台自动授权。
 # 密码只在本机参数中填写。请勿分享填有密码的配置。
 
