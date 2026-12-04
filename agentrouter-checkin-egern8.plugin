@@ -1,0 +1,29 @@
+#!name = AgentRouter 登录签到
+#!desc = 先查站点日志确认今日是否已签到；未签到才退出脚本会话再登录，登录后以日志+余额双重核验。GitHub / Linux DO 官网授权提醒。默认关闭定时。
+#!author = Minis
+#!homepage = https://github.com/dlclover911/plugins
+#!icon = calendar.badge.checkmark
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-04
+#!tag = 签到
+
+# Loon 插件（v8）。Egern 的参数 UI 和调度兼容性尚未真机验证。
+# 流程：旧会话查 /api/log/self 今日签到记录 → 有则直接报已签到、不发密码；
+# 无则注销旧会话、空 Cookie 重新登录 → 再查日志，查到今日记录才报成功（金额以日志为准）；
+# 日志不可用时回退到「checked_in + 同账号余额增加」判定，零增长不报成功。
+# 不操作 Safari 界面。GitHub / Linux DO 仅提供官网授权提醒，不是后台自动授权。
+# 密码只在本机参数中填写。请勿分享填有密码的配置。
+
+[Argument]
+usePassword = switch,true,tag=邮箱或用户名登录,desc=三种方式只开启一种。邮箱登录默认开启。
+useGithub = switch,false,tag=GitHub 登录,desc=通知打开官网重新授权；请关闭另外两项，不填写 GitHub 密码。
+useLinuxdo = switch,false,tag=Linux DO 登录,desc=通知打开官网重新授权；请关闭另外两项，不填写 Linux DO 密码。
+account = input,"",tag=本站邮箱或用户名,desc=仅邮箱登录使用；Gmail 地址可作为本站邮箱。
+sitePassword = input,"",tag=本站密码,desc=AgentRouter 站内密码，不是 Google 邮箱密码。仅在本机填写，不要分享配置。
+cronExpr = input,"0 8 * * *",tag=签到时间,desc=5 段 cron；默认每天 08:00，按设备时区。
+enabled = switch,false,tag=定时签到,desc=先手动测试，确认签到成功后再开启。
+
+[Script]
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin-egern8.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=120
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/agentrouter-checkin-egern8.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=120
