@@ -1,0 +1,24 @@
+#!name = 芭芭农场探针（临时）
+#!desc = 临时诊断：发现淘宝 App 里芭芭农场施肥/签到实际走的 mtop 接口。只报接口名和 sign 有无，不报任何 Cookie/token 内容。探完删除本插件。
+#!author = dlclover911
+#!homepage = https://github.com/dlclover911/plugins
+#!icon = leaf.fill
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-06
+#!tag = 签到
+#!type = normal
+
+# 用法：
+# 1) 导入并保持开启；
+# 2) 打开淘宝 App → 芭芭农场，依次做：进农场主页停几秒、点一次施肥、
+#    打开「集肥料」任务页停几秒、点一下每日签到（如果当天有）；
+# 3) 每弹一条「芭芭农场探针: 命中一条」就截图发给开发者；
+#    一条都不弹也要说一声，说明农场请求没走这几个网关，再换宽网版；
+# 4) 探完删除本插件。
+
+[Script]
+http-request ^https?:\/\/(acs|h5api|trade-acs)\.(m\.)?(taobao|tmall)\.com script-path=https://raw.githubusercontent.com/dlclover911/plugins/main/baba-farm-probe.js, requires-body=true, tag=芭芭农场探针, timeout=10
+
+[Mitm]
+hostname = acs.m.taobao.com, h5api.m.taobao.com, trade-acs.m.taobao.com, acs.m.tmall.com, h5api.m.tmall.com
