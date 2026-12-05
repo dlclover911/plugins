@@ -52,8 +52,11 @@ if (__QX_ENV__) {
  *     同样无需 h5st，但高频会触发风控软限流（VH304 / TI120），默认关闭。
  *   - 京喜签到、京东超市、东东农场/牧场的新接口已转 h5st 签名，本脚本不做。
  *
- * 抓取模式（http-request）：挂在京东 App / H5 的 signBean 或用户信息请求上，
- *   从请求头 Cookie 里取 pt_key + pt_pin 保存。比对只认 pt_key：
+ * 抓取模式（http-request）：2026-12-06 探针实测，当前京东 App 的 pt_key
+ *   由权益中心 / 组件加载 / 首页楼层等请求携带（bff_rights_center_index、
+ *   comp_data_load、queryFloorDataForColor 等，见正文白名单），老版的
+ *   signBean / GetJDUserInfoUnion 路径 App 已不走。从这些请求的 Cookie
+ *   头里取 pt_key + pt_pin 保存。比对只认 pt_key：
  *   没变静默跳过；首次抓到或 pt_key 真变了才通知一次（可常开）。
  *
  * 签到模式（cron / generic）：读已存 Cookie 执行签到。
@@ -91,7 +94,27 @@ if (__QX_ENV__) {
   }
 
   /* ================= 抓取模式 ================= */
+  // 抓取点（2026-12-06 探针实测修正）：当前京东 App 不再走 signBean /
+  // GetJDUserInfoUnion 老路径，pt_key 实际由下面这批请求携带；
+  // functionId 可能在 URL 查询串里，也可能在 POST body 里，两处都认。
+  // 插件侧宽网匹配 api.m.jd.com / me-api.jd.com，这里按白名单过滤。
+  var CAPTURE_FIDS = ["signBeanIndex", "signBeanAct",
+    "bff_rights_center_index", "bff_rightsCenter_activity",
+    "comp_data_load", "queryFloorDataForColor", "common_task_list"];
+
   if (typeof $request !== "undefined" && $request && $request.headers) {
+    var reqUrl = $request.url || "";
+    var fid = "";
+    var fm = reqUrl.match(/[?&]functionId=([\w]+)/);
+    if (fm) fid = fm[1];
+    if (!fid && typeof $request.body === "string" && $request.body) {
+      var bm = $request.body.match(/functionId["'=:\s]+([\w]+)/);
+      if (bm) fid = bm[1];
+    }
+    var fidOk = CAPTURE_FIDS.indexOf(fid) >= 0 ||
+                reqUrl.indexOf("GetJDUserInfoUnion") >= 0;
+    if (!fidOk) { $done({}); return; }
+
     var headers = $request.headers || {};
     var rawCookie = headers["Cookie"] || headers["cookie"] || "";
     var ptKey = pick(rawCookie, "pt_key");

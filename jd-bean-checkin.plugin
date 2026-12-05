@@ -10,8 +10,9 @@
 #!type = normal
 
 # 使用顺序：
-# 1) 保持「抓取 Cookie」开启，打开京东 App，进「我的 → 京豆」点一次签到
-#    （或打开领京豆页），弹出「Cookie 已保存」即抓取成功；抓取可常开，
+# 1) 保持「抓取 Cookie」开启，打开京东 App 即可：首页下拉刷新、或进
+#    「我的 → 京豆」页都会触发抓取（2026-12-06 探针实测的携带点），
+#    弹出「Cookie 已保存」即成功；抓取可常开，
 #    pt_key 没变时静默不打扰，变了自动续抓。
 # 2) 手动运行一次「京东京豆签到（手动）」确认能签上，再打开「定时签到」。
 # Cookie 只存 pt_key + pt_pin 两项，只保存在本机，不要分享含凭据的备份。
@@ -24,11 +25,11 @@ notify = switch,true,tag=签到通知
 doTasks = switch,false,tag=做任务赚京豆,desc=可选：签到后顺带做逛首页和浏览类赚京豆任务（单次最多 5 个）；高频调用可能触发京东风控限流，默认关闭
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:api\.m|me-api)\.jd\.com\/(?:client\.action\?functionId=signBean|user_new\/info\/GetJDUserInfoUnion)/i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js", {${notify}}) with enable=${capture}, tag="京东 Cookie 抓取"
+request if ${url} ~= /^https?:\/\/(?:api\.m|me-api)\.jd\.com\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-2", {${notify}}) with enable=${capture}, tag="京东 Cookie 抓取", requires_body=true, timeout=10
 
-generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js", {${notify}, ${doTasks}}) with tag="京东京豆签到（手动）", timeout=120, img_url="calendar.badge.checkmark"
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-2", {${notify}, ${doTasks}}) with tag="京东京豆签到（手动）", timeout=120, img_url="calendar.badge.checkmark"
 
-cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js", {${notify}, ${doTasks}}) with enable=${enabled}, tag="京东京豆定时签到", timeout=120
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-2", {${notify}, ${doTasks}}) with enable=${enabled}, tag="京东京豆定时签到", timeout=120
 
 [Mitm]
 hostname = api.m.jd.com, me-api.jd.com
