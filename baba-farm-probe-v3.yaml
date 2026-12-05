@@ -1,0 +1,30 @@
+name: "芭芭农场探针 v3（临时）"
+description: "临时诊断（Egern 原生模块，最后一版）：无存储、只报 mtop 网关请求与真关键词命中，带业务提示字段。探完删除本模块。"
+author: "dlclover911"
+homepage: "https://github.com/dlclover911/plugins"
+icon: "leaf.fill"
+
+# 用法（顺序很重要，决定样本干不干净）：
+# 1) 删除 v2 模块，以「模块」方式添加本文件并启用；
+# 2) 手动运行一次「芭芭探针 v3 自检」，弹「自检 OK」再继续；
+# 3) 立刻打开淘宝 → 芭芭农场：施肥一次、打开集肥料页停几秒；
+# 4) 马上回到 Egern 停用本模块，把这期间弹的通知全部发开发者；
+# 5) 删除本模块（它对 *.taobao.com 做 MITM，别常开）。
+
+scriptings:
+  - http_request:
+      name: "芭芭探针 v3 抓取"
+      match: "^https?://[^/]+\\.(taobao|tmall)\\.com/"
+      script_url: "https://raw.githubusercontent.com/dlclover911/plugins/main/baba-farm-probe-v3.js"
+      body_required: true
+      timeout: 10
+      max_size: 1048576
+  - generic:
+      name: "芭芭探针 v3 自检"
+      script_url: "https://raw.githubusercontent.com/dlclover911/plugins/main/baba-farm-probe-v3.js"
+      timeout: 10
+
+mitm:
+  hostnames:
+    - "*.taobao.com"
+    - "*.tmall.com"
