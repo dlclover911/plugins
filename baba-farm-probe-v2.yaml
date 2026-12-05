@@ -1,0 +1,31 @@
+name: "芭芭农场探针 v2（临时）"
+description: "临时诊断（Egern 原生模块）：宽网登记淘宝 App 里芭芭农场走的 mtop 接口，只报接口名与 sign 有无，不报任何凭据内容。探完删除本模块。"
+author: "dlclover911"
+homepage: "https://github.com/dlclover911/plugins"
+icon: "leaf.fill"
+
+# 用法：
+# 1) 在 Egern 里以「模块」方式添加本文件 URL 并启用；
+# 2) 先手动运行一次脚本「芭芭探针 v2 自检」——弹出「自检 OK」
+#    说明模块和脚本都活着；不弹说明模块没加载，先别去农场；
+# 3) 自检 OK 后，打开淘宝 App → 芭芭农场：进主页停几秒、施肥一次、
+#    打开集肥料页停几秒。每弹一条「新接口」就截图发开发者；
+# 4) 探完立刻删除本模块（它对 *.taobao.com 做 MITM，别常开）。
+
+scriptings:
+  - http_request:
+      name: "芭芭探针 v2 抓取"
+      match: "^https?://[^/]+\\.(taobao|tmall)\\.com/"
+      script_url: "https://raw.githubusercontent.com/dlclover911/plugins/main/baba-farm-probe-v2.js"
+      body_required: true
+      timeout: 10
+      max_size: 1048576
+  - generic:
+      name: "芭芭探针 v2 自检"
+      script_url: "https://raw.githubusercontent.com/dlclover911/plugins/main/baba-farm-probe-v2.js"
+      timeout: 10
+
+mitm:
+  hostnames:
+    - "*.taobao.com"
+    - "*.tmall.com"
