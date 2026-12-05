@@ -232,7 +232,14 @@ if (__QX_ENV__) {
         if (num != null && Number(num) > 0) return { ok: true, text: "签到成功，+" + num + " 京豆" };
         var msg = errText(act) || (inner && inner.message) || "";
         if (/已签到|已经签到|重复签到/.test(msg)) return { ok: true, text: "今日已签到" };
-        return { ok: true, text: "签到成功" + (msg ? "：" + msg : "") };
+        // code=0 却带着业务提示（如「当前签到人数较多，请稍晚再来」）不是真成功：
+        // 这是京东的软拒绝——常见于今天已在 App 里签过，或被软限流。
+        // 绝不把原话拼在「签到成功」后面误导人。
+        if (/人数较多|火爆|稍晚再来|太火爆/.test(msg)) {
+          return { ok: false, text: "没签上：京东返回「" + msg + "」（多半是今天已在 App 签过，或被软限流），等定时签到明天再试" };
+        }
+        if (msg) return { ok: false, text: "接口返回：" + msg };
+        return { ok: true, text: "签到成功" };
       }
       var t = errText(act);
       if (/已签到|已经签到|重复签到/.test(t)) return { ok: true, text: "今日已签到" };

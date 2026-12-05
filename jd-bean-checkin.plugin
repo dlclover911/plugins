@@ -25,11 +25,11 @@ notify = switch,true,tag=签到通知
 doTasks = switch,false,tag=做任务赚京豆,desc=可选：签到后顺带做逛首页和浏览类赚京豆任务（单次最多 5 个）；高频调用可能触发京东风控限流，默认关闭
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:api\.m|me-api)\.jd\.com\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-2", {${notify}}) with enable=${capture}, tag="京东 Cookie 抓取", requires_body=true, timeout=10
+request if ${url} ~= /^https?:\/\/(?:api\.m|me-api)\.jd\.com\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-3", {${notify}}) with enable=${capture}, tag="京东 Cookie 抓取", requires_body=true, timeout=10
 
-generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-2", {${notify}, ${doTasks}}) with tag="京东京豆签到（手动）", timeout=120, img_url="calendar.badge.checkmark"
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-3", {${notify}, ${doTasks}}) with tag="京东京豆签到（手动）", timeout=120, img_url="calendar.badge.checkmark"
 
-cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-2", {${notify}, ${doTasks}}) with enable=${enabled}, tag="京东京豆定时签到", timeout=120
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-bean.universal.js?v=20261206-3", {${notify}, ${doTasks}}) with enable=${enabled}, tag="京东京豆定时签到", timeout=120
 
 [Mitm]
 hostname = api.m.jd.com, me-api.jd.com
