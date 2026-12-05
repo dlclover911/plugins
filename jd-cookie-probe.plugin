@@ -1,0 +1,20 @@
+#!name = 京东 Cookie 探针（临时）
+#!desc = 临时诊断：找出京东 App 里真正带 pt_key 的请求路径。抓到后把弹窗内容发给开发者，然后删除本插件。
+#!author = dlclover911
+#!homepage = https://github.com/dlclover911/plugins
+#!icon = antenna.radiowaves.left.and.right
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-06
+#!tag = 签到
+#!type = normal
+
+# 用法：导入并保持开启 → 打开京东 App 逛一圈（首页下拉刷新、我的、
+# 京豆页、签到页，每个停几秒）→ 每次弹窗都是一条带登录 Cookie 的真实
+# 请求路径，截图或记下来发给开发者 → 删掉本插件。
+
+[Script]
+request if ${url} ~= /^https?:\/\/(?:api\.m|me-api)\.jd\.com\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/jd-cookie-probe.js") with tag="京东 Cookie 探针", requires_body=true, timeout=10
+
+[Mitm]
+hostname = api.m.jd.com, me-api.jd.com
