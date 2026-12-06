@@ -119,7 +119,7 @@ if (__QX_ENV__) {
   var account = typeof args.account === 'string' ? args.account.trim() : '';
   var password = typeof args.sitePassword === 'string' ? args.sitePassword : '';
   console.log('[AgentRouter] login try: account=' + account + ', password len=' + password.length);
-  if (!account || !password) return finish('尚未填写站内账号或密码', '仅在 Loon 本机设置填写。请勿填写 Google 邮箱的密码。');
+  if (!account || !password) return finish('尚未填写站内账号或密码', '请先打开设置页填写 AgentRouter 站内账号和密码（QX 里填一次即可）。请勿填写 Google 邮箱的密码。');
   /* ---------- 余额与签到日志查询 ---------- */
   function money(q) { return '$' + (Number(q) / 500000).toFixed(2); }
   function parseBody(body) {
