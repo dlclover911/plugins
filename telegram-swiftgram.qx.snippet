@@ -1,12 +1,12 @@
-# Telegram 链接跳 Swiftgram —— Quantumult X 版
+# Telegram 链接跳 Regram —— Quantumult X 版
 # 原理: QX 的 302 重写不需要脚本, 正则即可覆盖原 Egern 脚本
 # (IBL3ND TgRedirect.js) 的全部分支, 映射规则与原脚本一致:
-#   t.me/+HASH            -> sg://join?invite=HASH
-#   t.me/joinchat/HASH    -> sg://join?invite=HASH
-#   t.me/addstickers/SET  -> sg://addstickers?set=SET
-#   t.me/share/url?url=.. -> sg://msg_url?url=..&text=..
-#   t.me/NAME/123         -> sg://resolve?domain=NAME&post=123
-#   t.me/NAME, t.me/s/…   -> sg://resolve?domain=NAME
+#   t.me/+HASH            -> rg://join?invite=HASH
+#   t.me/joinchat/HASH    -> rg://join?invite=HASH
+#   t.me/addstickers/SET  -> rg://addstickers?set=SET
+#   t.me/share/url?url=.. -> rg://msg_url?url=..&text=..
+#   t.me/NAME/123         -> rg://resolve?domain=NAME&post=123
+#   t.me/NAME, t.me/s/…   -> rg://resolve?domain=NAME
 # 导入: QX [rewrite_remote] 订阅本文件 (opt-parser=false)。
 # 注意: 需要 MITM t.me / telegram.me 才能改写 https 链接;
 # 带 ?start= 等参数的机器人/小程序链接不在覆盖内 (会照常打开网页,
@@ -14,12 +14,12 @@
 
 hostname = t.me, telegram.me
 
-^https?://(?:t\.me|telegram\.me)/share/url\?url=([^&]+)&text=(.*)$ url 302 sg://msg_url?url=$1&text=$2
-^https?://(?:t\.me|telegram\.me)/share/url\?url=([^&]+)$ url 302 sg://msg_url?url=$1&text=
-^https?://(?:t\.me|telegram\.me)/joinchat/(.+)$ url 302 sg://join?invite=$1
-^https?://(?:t\.me|telegram\.me)/\+(.+)$ url 302 sg://join?invite=$1
-^https?://(?:t\.me|telegram\.me)/addstickers/(.+)$ url 302 sg://addstickers?set=$1
-^https?://(?:t\.me|telegram\.me)/s/([A-Za-z0-9_]+)/(\d+)$ url 302 sg://resolve?domain=$1&post=$2
-^https?://(?:t\.me|telegram\.me)/s/([A-Za-z0-9_]+)$ url 302 sg://resolve?domain=$1
-^https?://(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)/(\d+)$ url 302 sg://resolve?domain=$1&post=$2
-^https?://(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)$ url 302 sg://resolve?domain=$1
+^https?://(?:t\.me|telegram\.me)/share/url\?url=([^&]+)&text=(.*)$ url 302 rg://msg_url?url=$1&text=$2
+^https?://(?:t\.me|telegram\.me)/share/url\?url=([^&]+)$ url 302 rg://msg_url?url=$1&text=
+^https?://(?:t\.me|telegram\.me)/joinchat/(.+)$ url 302 rg://join?invite=$1
+^https?://(?:t\.me|telegram\.me)/\+(.+)$ url 302 rg://join?invite=$1
+^https?://(?:t\.me|telegram\.me)/addstickers/(.+)$ url 302 rg://addstickers?set=$1
+^https?://(?:t\.me|telegram\.me)/s/([A-Za-z0-9_]+)/(\d+)$ url 302 rg://resolve?domain=$1&post=$2
+^https?://(?:t\.me|telegram\.me)/s/([A-Za-z0-9_]+)$ url 302 rg://resolve?domain=$1
+^https?://(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)/(\d+)$ url 302 rg://resolve?domain=$1&post=$2
+^https?://(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)$ url 302 rg://resolve?domain=$1
