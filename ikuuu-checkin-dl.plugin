@@ -1,5 +1,5 @@
 #!name = iKuuu 每日签到（自用版）
-#!desc = 自动签到 ikuuu.org：Cookie 抓取为 2026-12-10 修复版——登录核心字段只要变了就保存并通知（写明新到期时间），例行刷新核心没变才静默；另加响应抓取，退出重登时服务器 Set-Cookie 下发的新 CK 当场保存。签到脚本仍用原作者版，存储键不变，已存 Cookie 直接沿用。
+#!desc = 自动签到 ikuuu.org：Cookie 抓取已按要求改回原版逻辑——打开 ikuuu.org 网页时整串 Cookie 只要有变化就保存并通知，不做核心字段比对、不做临期判断。签到脚本仍用原作者版，存储键不变，已存 Cookie 直接沿用。
 #!author = Yjwj205 / Minis（抓取脚本改版 dlclover911）
 #!homepage = https://github.com/dlclover911/plugins
 #!icon = calendar.badge.checkmark
@@ -9,15 +9,15 @@
 #!tag = 签到
 #!type = normal
 
-# 与原作者版的区别只有一行：Cookie 抓取脚本指向自用仓库的智能续期版
-# （ikuuu-cookie.universal.js，2026-12-03 改版，提交 8031e194）。
+# 与原作者版的区别只有一行：Cookie 抓取脚本指向自用仓库的同名脚本
+# （ikuuu-cookie.universal.js，2026-12-10 按 dlclover 要求改回原版整串比对逻辑）。
 # 签到脚本、参数、MitM 与原作者版完全一致，存储键 ikuuu_org_cookie 不变，
 # 换用本插件后原来抓到的 Cookie 继续可用，不用重新登录抓取。
 # 导入本插件后请停用/删除原作者版 iKuuu 插件，避免两个抓取脚本同时运行。
 
 [Argument]
 cookie = input,"",tag=Cookie,desc=可选。留空则使用自动抓取/已保存的 Cookie
-capture = switch,true,tag=抓取 Cookie,desc=开启后打开 ikuuu.org 自动保存登录 Cookie；智能续期版可常开，例行刷新不再弹通知
+capture = switch,true,tag=抓取 Cookie,desc=开启后打开 ikuuu.org 自动保存登录 Cookie；原版逻辑，Cookie 有变化就保存并弹通知
 requestNode = input,"",tag=请求节点,desc=可选：节点名 / 策略组名 / DIRECT，留空跟随规则；偶发证书错误时固定到常用节点
 cronExpr = input,"0 8 * * *",tag=签到时间,desc=5 段 cron（分 时 日 月 周），默认每天 08:00
 enabled = switch,true,tag=定时签到
@@ -27,7 +27,6 @@ parallel = switch,false,tag=先读流量再签到,desc=打开后先把流量页�
 
 [Script]
 request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.org\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/ikuuu-cookie.universal.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
-response if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.org\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/ikuuu-cookie.universal.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取（响应）"
 
 generic then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/ikuuu-checkin.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with tag="iKuuu 签到（手动）", timeout=60, img_url="calendar.badge.checkmark"
 
