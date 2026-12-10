@@ -1,11 +1,11 @@
 #!name = iKuuu 每日签到（自用版）
-#!desc = 自动签到 ikuuu.org：Cookie 抓取换成智能续期版——只比对登录核心字段，例行刷新静默保存，只有旧 CK 没了/已过期/剩不到 24 小时才弹通知；签到脚本仍用原作者版，存储键不变，已存 Cookie 直接沿用。
+#!desc = 自动签到 ikuuu.org：Cookie 抓取为 2026-12-10 修复版——登录核心字段只要变了就保存并通知（写明新到期时间），例行刷新核心没变才静默；另加响应抓取，退出重登时服务器 Set-Cookie 下发的新 CK 当场保存。签到脚本仍用原作者版，存储键不变，已存 Cookie 直接沿用。
 #!author = Yjwj205 / Minis（抓取脚本改版 dlclover911）
 #!homepage = https://github.com/dlclover911/plugins
 #!icon = calendar.badge.checkmark
 #!system = iOS
 #!loon_version = 3.5.1(983)
-#!date = 2026-12-04
+#!date = 2026-12-10
 #!tag = 签到
 #!type = normal
 
@@ -27,6 +27,7 @@ parallel = switch,false,tag=先读流量再签到,desc=打开后先把流量页�
 
 [Script]
 request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.org\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/ikuuu-cookie.universal.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
+response if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.org\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/ikuuu-cookie.universal.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取（响应）"
 
 generic then script("https://raw.githubusercontent.com/Yjwj205/loon-modules/main/ikuuu-checkin.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with tag="iKuuu 签到（手动）", timeout=60, img_url="calendar.badge.checkmark"
 
