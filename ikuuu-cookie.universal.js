@@ -50,7 +50,7 @@ if (__QX_ENV__) {
  * 主页：https://github.com/Yjwj205
  * 仓库：https://github.com/Yjwj205/loon-modules
  *
- * 作用：已登录状态下打开 ikuuu.org 时，把请求头里的 Cookie 存进 Loon 本地存储，
+ * 作用：已登录状态下打开 ikuuu.top 时，把请求头里的 Cookie 存进 Loon 本地存储，
  *      供 ikuuu-checkin.js 定时签到使用。
  *
  * 参数（插件 [Argument] 传入）：
@@ -60,7 +60,7 @@ if (__QX_ENV__) {
  *   - 插件里的「抓取 Cookie」开关关闭后本脚本不再执行，已保存的 Cookie 仍然可用；
  *   - 只有登录后才会出现的会话 Cookie（auth / uid+key / session 等）才会保存，
  *     游客 Cookie（如 __cf_bm）不会覆盖已保存的值；
- *   - 需要 Loon 开启 MitM 且已安装/信任证书（插件已声明 hostname = ikuuu.org）；
+ *   - 需要 Loon 开启 MitM 且已安装/信任证书（插件已声明 hostname = ikuuu.top）；
  *   - 脚本只读 Cookie、不修改请求，最后 $done({}) 原样放行。
  */
 (function () {

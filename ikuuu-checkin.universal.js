@@ -57,7 +57,7 @@ if (__QX_ENV__) {
  *   parallel     可选，true 时先读完流量页再签到（页面必然早于签到落库生成，
  *                「页面读数 + 签到赠送」的加法才有依据）；默认签到后再读，报官网口径
  *
- * 流程：POST https://ikuuu.org/user/checkin → 解析 {ret, msg} → 再 GET /user 读剩余流量
+ * 流程：POST https://ikuuu.top/user/checkin → 解析 {ret, msg} → 再 GET /user 读剩余流量
  * 先读模式：先 GET /user 拿到页面读数 → 再 POST 签到 → 剩余流量 = 页面读数 + 签到赠送（≈）
  * 日志里分段打点（签到返回 / 流量页 / 解码 / 总耗时），方便判断耗时花在哪一段。
  * 通知内容只保留：服务器 msg + 剩余流量（不加时间、不报今日已用）
@@ -67,7 +67,7 @@ if (__QX_ENV__) {
 (function () {
   "use strict";
 
-  var HOST = "https://ikuuu.org";
+  var HOST = "https://ikuuu.top";
   var COOKIE_KEY = "ikuuu_org_cookie";
   var EXPIRE_WARN_KEY = "ikuuu_expire_warn";
   var EXPIRE_WARN_DAYS = 2;
@@ -167,7 +167,7 @@ if (__QX_ENV__) {
     try {
       $notification.post("iKuuu Cookie 即将过期", "还剩约 " + days + " 天",
         "到期时间：" + formatTs(ts) + "\n" +
-        "请在 Safari 打开 https://ikuuu.org 重新登录一次；" +
+        "请在 Safari 打开 https://ikuuu.top 重新登录一次；" +
         "抓取 Cookie 开着会自动覆盖旧值，关着的话把新 Cookie 填到插件参数里。");
     } catch (e) {
       console.log("[iKuuu] 过期提醒发送失败：" + e);
@@ -177,7 +177,7 @@ if (__QX_ENV__) {
 
   /**
    * 请求参数。
-   * insecure：Loon 对 ikuuu.org 的 MITM 会让脚本请求拿到 Loon CA 签的证书，必须跳过校验。
+   * insecure：Loon 对 ikuuu.top 的 MITM 会让脚本请求拿到 Loon CA 签的证书，必须跳过校验。
    * node：可把请求固定到某个节点/策略组，用来排除线路或节点证书问题。
    */
   function requestOptions(url, headers) {
@@ -537,7 +537,7 @@ if (__QX_ENV__) {
         return {
           fail: true,
           subtitle: "Cookie 已失效",
-          body: "服务器返回的是登录页，请在 Safari 重新登录 ikuuu.org（插件会自动更新 Cookie）。"
+          body: "服务器返回的是登录页，请在 Safari 重新登录 ikuuu.top（插件会自动更新 Cookie）。"
         };
       }
       return {
@@ -597,7 +597,7 @@ if (__QX_ENV__) {
   if (!cookie) {
     return finish("没有 Cookie", [
       "还没拿到登录 Cookie。",
-      "① 把插件的「抓取 Cookie」开关打开，再在 Safari 打开 https://ikuuu.org 登录一次；",
+      "① 把插件的「抓取 Cookie」开关打开，再在 Safari 打开 https://ikuuu.top 登录一次；",
       "② 或在插件设置的 Cookie 里手动粘贴。"
     ].join("\n"));
   }
