@@ -21,7 +21,15 @@
       $persistentStore.write(String(cookie), 'agentrouter_cookie');
       if (apiUser) $persistentStore.write(String(apiUser), 'agentrouter_apiuser');
       console.log('[AgentRouter] saved: cookie len=' + String(cookie).length + ', apiUser=' + (apiUser || 'STILL-NONE'));
-      $notification.post('AgentRouter 登录态已抓取', '', apiUser ? 'cookie 和用户ID都齐了, 可以运行签到' : '只抓到 cookie, 还缺用户ID, 把日志发我看');
+      // 通知去重（2026-12-21）：站点每请求轮换 cookie 字段，整串比对会连弹。
+      // 只在用户ID变化、或距上次通知超过 6 小时时通知，其余静默保存。
+      var lastTs = Number($persistentStore.read('agentrouter_capture_notify_ts') || 0);
+      var lastU = $persistentStore.read('agentrouter_capture_notify_user') || '';
+      if (String(apiUser) !== lastU || Date.now() - lastTs > 6 * 3600 * 1000) {
+        $persistentStore.write(String(Date.now()), 'agentrouter_capture_notify_ts');
+        $persistentStore.write(String(apiUser), 'agentrouter_capture_notify_user');
+        $notification.post('AgentRouter 登录态已抓取', '', apiUser ? 'cookie 和用户ID都齐了, 可以运行签到' : '只抓到 cookie, 还缺用户ID, 把日志发我看');
+      }
     }
   }
   $done({});
