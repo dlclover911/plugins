@@ -8,7 +8,7 @@
 #!date = 2026-12-20
 #!tag = 签到
 
-# 与原作者插件的区别：脚本换自用版 bilibili-daily.js（投币 exec_times 强制 0）。
+# 与原作者插件的区别：脚本换自用版 bilibili-daily-v2.js（投币 exec_times 强制 0）。
 # 导入本插件后请停用原作者 BiliBiliDailyBonus 插件，避免重复执行。
 
 [Argument]
@@ -17,9 +17,9 @@ cronExpr = input,"30 7 * * *",tag=签到时间,desc=5 段 cron；默认每天 07
 enabled = switch,true,tag=定时任务
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:app|api)\.bilibili\.com\// then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/bilibili-daily.js") with enable=${capture}, tag="B站 Cookie 抓取", timeout=10
-generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/bilibili-daily.js") with tag="B站每日等级任务（手动）", timeout=120
-cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/bilibili-daily.js") with enable=${enabled}, tag="B站每日等级任务", timeout=120
+request if ${url} ~= /^https?:\/\/(?:app|api)\.bilibili\.com\// then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/bilibili-daily-v2.js") with enable=${capture}, tag="B站 Cookie 抓取", timeout=10
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/bilibili-daily-v2.js") with tag="B站每日等级任务（手动）", timeout=120
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/bilibili-daily-v2.js") with enable=${enabled}, tag="B站每日等级任务", timeout=120
 
 [Mitm]
 hostname = app.bilibili.com, api.bilibili.com

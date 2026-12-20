@@ -131,11 +131,11 @@ const baseHeaders = {
 				config.key = url.match(/.*access_key=(.*?)&/)?.[1]
 				config.cookieStr = `DedeUserID=${config.cookie.DedeUserID}; DedeUserID__ckMd5=${config.cookie.DedeUserID__ckMd5}; SESSDATA=${config.cookie.SESSDATA}; bili_jct=${config.cookie.bili_jct}; sid=${config.cookie.sid}`
 			} else {
-				return $.msg($.name, "- 获取cookie信息异常")
+				return $.log("- 请求无 DedeUserID, 跳过") // 2026-12-21: 无 cookie 的请求很常见, 静默跳过不通知
 			}
 			persistentStore(config)
 		} else {
-			$.msg($.name, "- 未发现有效cookie信息")
+			$.log("- 请求无 cookie, 跳过") // 2026-12-21: 同上, 避免打开 App 连弹
 		}
 	} else {
 		await signBiliBili()
