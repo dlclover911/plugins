@@ -1,0 +1,31 @@
+#!name = AgentRouter 登录签到（Loon 自用版）
+#!desc = 邮箱或用户名后台登录签到，通知显示签到前/本次/签到后三段金额。账号密码填插件参数，或用 loon-setup 链接保存一次。含登录态抓取（可选）。
+#!author = dlclover911
+#!homepage = https://github.com/dlclover911/plugins/tree/main/loon
+#!icon = calendar.badge.checkmark
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-20
+#!tag = 签到
+
+# 密码只在本机插件参数或本机存储里填写。请勿分享填有密码的配置。
+# GitHub / Linux DO 仅提供官网授权提醒，不是后台自动授权，三种方式只开一种。
+
+[Argument]
+usePassword = switch,true,tag=邮箱或用户名登录,desc=三种方式只开启一种。邮箱登录默认开启。
+useGithub = switch,false,tag=GitHub 登录,desc=通知打开官网重新授权；请关闭另外两项，不填写 GitHub 密码。
+useLinuxdo = switch,false,tag=Linux DO 登录,desc=通知打开官网重新授权；请关闭另外两项，不填写 Linux DO 密码。
+account = input,"",tag=本站邮箱或用户名,desc=仅邮箱登录使用；留空则读 setup 链接保存的账号。
+sitePassword = input,"",tag=本站密码,desc=AgentRouter 站内密码，不是 Google 邮箱密码。仅在本机填写，不要分享配置。
+capture = switch,true,tag=抓取登录态,desc=打开 agentrouter.org 时保存 Cookie 与用户ID到本机存储。
+cronExpr = input,"0 8 * * *",tag=签到时间,desc=5 段 cron；默认每天 08:00，按设备时区。
+enabled = switch,true,tag=定时签到,desc=默认开启；未填账号密码时只会通知未填写，不会发送登录请求。
+
+[Script]
+request if ${url} ~= /^https:\/\/agentrouter\.org\/loon-setup\?/ then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-setup.js") with tag="AgentRouter 凭据保存", timeout=10
+request if ${url} ~= /^https:\/\/agentrouter\.org\/api\/user\// then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-capture.js") with enable=${capture}, tag="AgentRouter 登录态抓取", timeout=10
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=60
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=60
+
+[Mitm]
+hostname = agentrouter.org

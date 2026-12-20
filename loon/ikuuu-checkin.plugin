@@ -1,0 +1,37 @@
+#!name = iKuuu 每日签到（自用版）
+#!desc = 自动签到 ikuuu.top：Cookie 抓取已按要求改回原版逻辑——打开 ikuuu.top 网页时整串 Cookie 只要有变化就保存并通知，不做核心字段比对、不做临期判断。签到脚本用自用仓库通用版（已换 ikuuu.top），存储键不变，已存 Cookie 直接沿用。
+#!author = Yjwj205 / Minis（抓取脚本改版 dlclover911）
+#!homepage = https://github.com/dlclover911/plugins
+#!icon = calendar.badge.checkmark
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-20
+#!tag = 签到
+#!type = normal
+
+# 与原作者版的区别只有一行：Cookie 抓取脚本指向自用仓库的同名脚本
+# （ikuuu-cookie.universal.js，2026-12-10 按 dlclover 要求改回原版整串比对逻辑）。
+# 2026-12-13 域名换 ikuuu.top：抓取正则与 MitM 覆盖 .top（兼容 .org），
+# 签到脚本改指自用仓库 ikuuu-checkin.universal.js（原作者版写死旧域名），存储键 ikuuu_org_cookie 不变，
+# 换用本插件后原来抓到的 Cookie 继续可用，不用重新登录抓取。
+# 导入本插件后请停用/删除原作者版 iKuuu 插件，避免两个抓取脚本同时运行。
+
+[Argument]
+cookie = input,"",tag=Cookie,desc=可选。留空则使用自动抓取/已保存的 Cookie
+capture = switch,true,tag=抓取 Cookie,desc=开启后打开 ikuuu.top 自动保存登录 Cookie；原版逻辑，Cookie 有变化就保存并弹通知
+requestNode = input,"",tag=请求节点,desc=可选：节点名 / 策略组名 / DIRECT，留空跟随规则；偶发证书错误时固定到常用节点
+cronExpr = input,"0 8 * * *",tag=签到时间,desc=5 段 cron（分 时 日 月 周），默认每天 08:00
+enabled = switch,true,tag=定时签到
+notify = switch,true,tag=签到通知
+expireInfo = switch,true,tag=CK 剩余天数,desc=开启后签到通知里显示 CK 还剩几天；关闭后只保留「剩余 ≤2 天」的快过期提醒
+parallel = switch,false,tag=先读流量再签到,desc=打开后先把流量页读完再发签到，页面一定早于签到落库；剩余流量 = 页面读数 + 今日签到赠送（≈）。关掉则签到后再读，数字就是官网口径
+
+[Script]
+request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.(?:org|top)\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-cookie.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
+
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-checkin.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with tag="iKuuu 签到（手动）", timeout=60, img_url="calendar.badge.checkmark"
+
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-checkin.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with enable=${enabled}, tag="iKuuu 定时签到", timeout=60
+
+[Mitm]
+hostname = ikuuu.org,*.ikuuu.org,ikuuu.top,*.ikuuu.top

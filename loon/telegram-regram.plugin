@@ -1,0 +1,22 @@
+#!name = Telegram 链接跳 Regram
+#!desc = t.me / telegram.me 链接 302 跳转到 Regram（rg://），映射与 QX 版 telegram-swiftgram.qx.snippet 一致。带 ?start= 等参数的机器人链接不覆盖，照常打开网页。
+#!author = dlclover911
+#!homepage = https://github.com/dlclover911/plugins/tree/main/loon
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-20
+#!tag = 跳转
+
+[Rewrite]
+^https?://(?:t\.me|telegram\.me)/share/url\?url=([^&]+)&text=(.*)$ 302 rg://msg_url?url=$1&text=$2
+^https?://(?:t\.me|telegram\.me)/share/url\?url=([^&]+)$ 302 rg://msg_url?url=$1&text=
+^https?://(?:t\.me|telegram\.me)/joinchat/(.+)$ 302 rg://join?invite=$1
+^https?://(?:t\.me|telegram\.me)/\+(.+)$ 302 rg://join?invite=$1
+^https?://(?:t\.me|telegram\.me)/addstickers/(.+)$ 302 rg://addstickers?set=$1
+^https?://(?:t\.me|telegram\.me)/s/([A-Za-z0-9_]+)/(\d+)$ 302 rg://resolve?domain=$1&post=$2
+^https?://(?:t\.me|telegram\.me)/s/([A-Za-z0-9_]+)$ 302 rg://resolve?domain=$1
+^https?://(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)/(\d+)$ 302 rg://resolve?domain=$1&post=$2
+^https?://(?:t\.me|telegram\.me)/([A-Za-z0-9_]+)$ 302 rg://resolve?domain=$1
+
+[Mitm]
+hostname = t.me, telegram.me
