@@ -266,7 +266,12 @@ if (__QX_ENV__) {
   function amountText(v) {
     if ((typeof v !== 'number' && typeof v !== 'string') || String(v).trim() === '') return null;
     var n = Number(v);
-    return isFinite(n) && n >= 0 ? String(n) : null;
+    return isFinite(n) && n >= 0 ? fmtNum(n) : null;
+  }
+  function fmtNum(n) {
+    // 余额是浮点长尾（12680.37456895），通知里只显示两位小数
+    var s = Number(n).toFixed(2);
+    return s.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
   }
   function dumpNums(obj) {
     var out = [];
@@ -316,7 +321,7 @@ if (__QX_ENV__) {
     if (!data) return '';
     var keys = ['balance', 'quota', 'credit', 'amount', 'money', 'points'];
     for (var i = 0; i < keys.length; i++) {
-      if (typeof data[keys[i]] === 'number') return '\n当前余额（' + keys[i] + '）：' + data[keys[i]] + '（按站点额度单位）。';
+      if (typeof data[keys[i]] === 'number') return '\n当前余额：' + fmtNum(data[keys[i]]) + '。';
     }
     return '';
   }
@@ -349,8 +354,8 @@ if (__QX_ENV__) {
       }
       fetchProfile(function (post) {
         var bal = pickBalance(pre, post, amount);
-        var extra = bal ? '\n余额（' + bal.key + '）：' + bal.pre + ' → ' + bal.post + '。' : '';
-        finish('签到成功', '本次奖励：' + amount + '（按站点额度单位）。' + extra + '\n服务器已确认今日领取状态，请以官网余额或记录核对实际到账。');
+        var extra = bal ? '\n余额：' + fmtNum(bal.pre) + ' → ' + fmtNum(bal.post) + '。' : '';
+        finish('签到成功', '本次奖励：' + amount + '。' + extra);
       });
     });
     });
