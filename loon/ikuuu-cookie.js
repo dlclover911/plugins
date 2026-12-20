@@ -145,9 +145,20 @@ if (__QX_ENV__) {
     var left = expireLeft(cookie);
     console.log("[iKuuu] 已保存登录 Cookie（" + cookie.length + " 字节）" +
       (left ? "，剩余有效 " + left : ""));
-    notify("已获取登录 Cookie",
-      (left ? "剩余有效：" + left + "\n" : "") +
-      "可以在插件里把「抓取 Cookie」开关关掉了，签到会继续使用这份 Cookie。");
+    // 通知去重（2026-12-21）：整串 Cookie 仍按原版逻辑有变化就保存，
+    // 但站点会轮换 __cf_bm 等非登录字段，页面多发几个请求就连弹几条。
+    // 只在登录核心字段变化（新登录/续期）时通知，其余静默保存。
+    var core = (cookie.match(/(?:^|;\s*)(?:auth|uid|key|session|remember_[^=;]*|expire_in)=[^;]*/gi) || []).join(";");
+    var lastCore = "";
+    try { lastCore = String($persistentStore.read(COOKIE_KEY + "_notify_core") || ""); } catch (e) {}
+    if (core !== lastCore) {
+      try { $persistentStore.write(core, COOKIE_KEY + "_notify_core"); } catch (e) {}
+      notify("已获取登录 Cookie",
+        (left ? "剩余有效：" + left + "\n" : "") +
+        "可以在插件里把「抓取 Cookie」开关关掉了，签到会继续使用这份 Cookie。");
+    } else {
+      console.log("[iKuuu] 登录核心字段未变化，静默更新不通知");
+    }
   } else {
     console.log("[iKuuu] 写入本地存储失败");
     notify("Cookie 保存失败", "写入 Loon 本地存储失败，请检查 Loon 的存储权限后重试。");

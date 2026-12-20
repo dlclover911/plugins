@@ -27,7 +27,7 @@ expireInfo = switch,true,tag=CK 剩余天数,desc=开启后签到通知里显示
 parallel = switch,false,tag=先读流量再签到,desc=打开后先把流量页读完再发签到，页面一定早于签到落库；剩余流量 = 页面读数 + 今日签到赠送（≈）。关掉则签到后再读，数字就是官网口径
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.(?:org|top)\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-cookie-v2.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
+request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.(?:org|top)\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-cookie-v3.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
 
 generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-checkin-v2.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with tag="iKuuu 签到（手动）", timeout=60, img_url="calendar.badge.checkmark"
 
