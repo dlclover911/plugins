@@ -7,17 +7,20 @@ var __QX_ARGS__ = { enabled: true, notify: true, expireInfo: true, parallel: fal
  * - Quantumult X: 没有上面三件套，本垫片用 $task.fetch / $prefs /
  *   $notify 把它们补出来；$argument 在 QX 没有参数注入，改用脚本
  *   顶部 __QX_ARGS__ 里写死的默认值（要改参数就改那一行）。
+ * 注意: 垫片里给 $argument/$persistentStore 等赋值不能带 var——
+ * var 声明会提升并遮蔽 Loon/Egern 注入的同名全局（2026-12-21 实测
+ * Loon 里四者全变 undefined，抓取/签到静默失效），必须裸赋值挂全局。
  * 注意: QX 的 $prefs 与 Loon/Egern 的 $persistentStore 不互通，
  * 迁移后需要抓包的脚本要在 QX 里重新抓一次。
  * ============================================================ */
 var __QX_ENV__ = (typeof $httpClient === 'undefined' && typeof $task !== 'undefined');
 if (__QX_ENV__) {
-  var $argument = (typeof __QX_ARGS__ !== 'undefined' && __QX_ARGS__) ? __QX_ARGS__ : {};
-  var $persistentStore = {
+  $argument = (typeof __QX_ARGS__ !== 'undefined' && __QX_ARGS__) ? __QX_ARGS__ : {};
+  $persistentStore = {
     read: function (k) { var v = $prefs.valueForKey(k); return v == null ? null : v; },
     write: function (v, k) { return $prefs.setValueForKey(String(v), k); }
   };
-  var $notification = {
+  $notification = {
     post: function (t, s, b, u) {
       var opt = {};
       if (typeof u === 'string' && u) opt['open-url'] = u;
@@ -39,7 +42,7 @@ if (__QX_ENV__) {
       });
     };
   };
-  var $httpClient = { get: __mkFetch('GET'), post: __mkFetch('POST') };
+  $httpClient = { get: __mkFetch('GET'), post: __mkFetch('POST') };
 }
 /* ==================== 垫片结束，以下是原脚本 ==================== */
 
