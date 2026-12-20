@@ -1,0 +1,19 @@
+#!name = Jump2Rex
+#!desc = TMDB / IMDb / 豆瓣剧集电影详情页弹窗，点击跳 Rex 打开（rex://tmdb、rex://imdb 深链，2026-12-21 实测可用）。豆瓣页提取页面中的 IMDb 编号跳转，无编号则不弹窗。改自 Jump2Forward。
+#!author = dlclover911（原 Jump2Forward by T）
+#!homepage = https://github.com/dlclover911/plugins/tree/main/loon
+#!system = iOS
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-21
+#!tag = 跳转
+
+[Argument]
+enabled = switch,true,tag=启用跳转弹窗
+
+[Script]
+request if ${url} ~= /^https?:\/\/.+\.themoviedb\.org\/(?:movie|tv)\/\d+/ then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/jump2rex.js") with enable=${enabled}, tag="Rex-TMDB", timeout=10
+request if ${url} ~= /^https?:\/\/.+\.imdb\.com\/title\/tt\d+/ then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/jump2rex.js") with enable=${enabled}, tag="Rex-IMDb", timeout=10
+response if ${url} ~= /^https?:\/\/(?:movie|m)\.douban\.com\/.*?\/subject\/\d+/ then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/jump2rex.js") with enable=${enabled}, tag="Rex-Douban", requires-body=true, timeout=10
+
+[Mitm]
+hostname = *.themoviedb.org, *.imdb.com, *.douban.com
