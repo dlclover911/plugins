@@ -5,7 +5,7 @@
 #!icon = calendar.badge.checkmark
 #!system = iOS
 #!loon_version = 3.5.1(983)
-#!date = 2026-12-20
+#!date = 2026-12-21
 #!tag = 签到
 
 # 密码只在本机插件参数或本机存储里填写。请勿分享填有密码的配置。
@@ -24,8 +24,8 @@ enabled = switch,true,tag=定时签到,desc=默认开启；未填账号密码时
 [Script]
 request if ${url} ~= /^https:\/\/agentrouter\.org\/loon-setup\?/ then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-setup.js") with tag="AgentRouter 凭据保存", timeout=10
 request if ${url} ~= /^https:\/\/agentrouter\.org\/api\/user\// then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-capture.js") with enable=${capture}, tag="AgentRouter 登录态抓取", timeout=10
-generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=60
-cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-checkin.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=60
+generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-checkin-v2.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with tag="AgentRouter 手动签到", timeout=60
+cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/agentrouter-checkin-v2.js", {${account}, ${sitePassword}, ${usePassword}, ${useGithub}, ${useLinuxdo}}) with enable=${enabled}, tag="AgentRouter 定时签到", timeout=60
 
 [Mitm]
 hostname = agentrouter.org
