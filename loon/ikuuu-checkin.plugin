@@ -5,13 +5,13 @@
 #!icon = calendar.badge.checkmark
 #!system = iOS
 #!loon_version = 3.5.1(983)
-#!date = 2026-12-21
+#!date = 2026-12-22
 #!tag = 签到
 #!type = normal
 
 # 与原作者版的区别只有一行：Cookie 抓取脚本指向自用仓库的同名脚本
 # （ikuuu-cookie.universal.js，2026-12-10 按 dlclover 要求改回原版整串比对逻辑）。
-# 2026-12-13 域名换 ikuuu.top：抓取正则与 MitM 覆盖 .top（兼容 .org），
+# 2026-12-13 域名换 ikuuu.top：抓取正则与 MitM 覆盖 .top（2026-12-22 移除 .org 旧域名），
 # 签到脚本改指自用仓库 ikuuu-checkin.universal.js（原作者版写死旧域名），存储键 ikuuu_org_cookie 不变，
 # 换用本插件后原来抓到的 Cookie 继续可用，不用重新登录抓取。
 # 导入本插件后请停用/删除原作者版 iKuuu 插件，避免两个抓取脚本同时运行。
@@ -27,11 +27,11 @@ expireInfo = switch,true,tag=CK 剩余天数,desc=开启后签到通知里显示
 parallel = switch,false,tag=先读流量再签到,desc=打开后先把流量页读完再发签到，页面一定早于签到落库；剩余流量 = 页面读数 + 今日签到赠送（≈）。关掉则签到后再读，数字就是官网口径
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.(?:org|top)\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-cookie-v3.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
+request if ${url} ~= /^https?:\/\/(?:www\.)?ikuuu\.top\//i then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-cookie-v3.js", {${notify}}) with enable=${capture}, tag="iKuuu Cookie 抓取"
 
 generic then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-checkin-v2.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with tag="iKuuu 签到（手动）", timeout=60, img_url="calendar.badge.checkmark"
 
 cron ${cronExpr} then script("https://raw.githubusercontent.com/dlclover911/plugins/main/loon/ikuuu-checkin-v2.js", {${cookie}, ${notify}, ${requestNode}, ${expireInfo}, ${parallel}}) with enable=${enabled}, tag="iKuuu 定时签到", timeout=60
 
 [Mitm]
-hostname = ikuuu.org,*.ikuuu.org,ikuuu.top,*.ikuuu.top
+hostname = ikuuu.top,*.ikuuu.top
