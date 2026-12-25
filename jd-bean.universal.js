@@ -74,9 +74,10 @@ if (__QX_ENV__) {
   "use strict";
 
   var COOKIE_KEY = "jd_bean_cookie";
-  var UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) " +
-           "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 " +
-           "Mobile/15E148 Safari/604.1";
+  // UA 与 api() 里的 client=android / osVersion=31 对齐，避免指纹矛盾
+  var UA = "Mozilla/5.0 (Linux; Android 12; Pixel 6 Build/SP2A.220505.002; wv) " +
+           "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 " +
+           "Chrome/100.0.4896.127 Mobile Safari/537.36";
 
   var args = (typeof $argument !== "undefined" && $argument && typeof $argument === "object") ? $argument : {};
   var notifyEnabled = args.notify !== false && args.notify !== "false";
